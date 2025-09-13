@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Player Card QR Code Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        background-color: #f0f2f5;
+        color: #1c1e21;
+        display: flex;
+        justify-content: center;
+        padding: 20px;
+      }
+      .container {
+        background-color: #fff;
+        padding: 20px 40px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        max-width: 800px;
+        width: 100%;
+      }
+      h1 {
+        text-align: center;
+        color: #3b82f6;
+        margin-bottom: 20px;
+      }
+      .input-section {
+        margin-bottom: 20px;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+      }
+      label {
+        font-weight: 600;
+        margin-right: 10px;
+      }
+      input[type="number"] {
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        width: 80px;
+      }
+      button {
+        padding: 10px 20px;
+        font-size: 16px;
+        font-weight: bold;
+        color: white;
+        background-color: #3b82f6;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        margin-left: 10px;
+      }
+      button:hover {
+        background-color: #2563eb;
+      }
+      #cardInputsContainer {
+        margin-top: 20px;
+        display: grid;
+        gap: 15px;
+      }
+      .player-input-group {
+        display: flex;
+        align-items: center;
+      }
+      #qrCodesContainer {
+        margin-top: 30px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        justify-content: center;
+        border-top: 2px solid #eee;
+        padding-top: 20px;
+      }
+      .qr-code-item {
+        text-align: center;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background-color: #f9f9f9;
+      }
+      .qr-code-item canvas {
+        display: block;
+        margin: 0 auto 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Player & Card Setup</h1>
+
+      <div class="input-section">
+        <label for="playerCount">How many players are there?</label>
+        <input type="number" id="playerCount" min="1" placeholder="e.g., 5" />
+        <button id="setPlayersBtn">Set Players</button>
+      </div>
+
+      <div id="cardInputsContainer"></div>
+      <div id="qrCodesContainer"></div>
+    </div>
+
+    <script>
+      const setPlayersBtn = document.getElementById("setPlayersBtn");
+      const playerCountInput = document.getElementById("playerCount");
+      const cardInputsContainer = document.getElementById("cardInputsContainer");
+      const qrCodesContainer = document.getElementById("qrCodesContainer");
+
+      setPlayersBtn.addEventListener("click", () => {
+        const playerCount = parseInt(playerCountInput.value, 10);
+
+        // Clear previous inputs and QR codes
+        cardInputsContainer.innerHTML = "";
+        qrCodesContainer.innerHTML = "";
+
+        if (isNaN(playerCount) || playerCount < 1) {
+          alert("Please enter a valid number of players.");
+          return;
+        }
+
+        for (let i = 1; i <= playerCount; i++) {
+          const group = document.createElement("div");
+          group.className = "player-input-group";
+
+          const label = document.createElement("label");
+          label.textContent = `Player ${i} Card #:`;
+          label.htmlFor = `player-card-${i}`;
+
+          const input = document.createElement("input");
+          input.type = "number";
+          input.id = `player-card-${i}`;
+          input.className = "player-card-input";
+          input.min = 1;
+          input.max = 150;
+          input.placeholder = "1-150";
+          input.dataset.playerNumber = i;
+
+          group.appendChild(label);
+          group.appendChild(input);
+          cardInputsContainer.appendChild(group);
+        }
+
+        if (playerCount > 0) {
+          const generateBtn = document.createElement("button");
+          generateBtn.textContent = "Generate QR Codes";
+          generateBtn.id = "generateQrBtn";
+          generateBtn.style.marginTop = "15px";
+          generateBtn.addEventListener("click", generateQRCodes);
+          cardInputsContainer.appendChild(generateBtn);
+        }
+      });
+
+      function generateQRCodes() {
+        qrCodesContainer.innerHTML = ""; // Clear previous QR codes
+        const cardInputs = document.querySelectorAll(".player-card-input");
+        const assignedCards = new Set();
+
+        // --- Validation Phase ---
+        // Use a for...of loop to allow breaking out early on an error.
+        for (const input of cardInputs) {
+          const cardNumber = parseInt(input.value, 10);
+          const playerNumber = input.dataset.playerNumber;
+
+          // Check for empty or invalid numbers
+          if (isNaN(cardNumber) || cardNumber < 1 || cardNumber > 150) {
+            alert(
+              `Please enter a valid card number (1-150) for Player ${playerNumber}.`
+            );
+            return; // Stop the process
+          }
+
+          // Check for duplicates
+          if (assignedCards.has(cardNumber)) {
+            alert(
+              `Card number ${cardNumber} is already assigned. Please use unique card numbers.`
+            );
+            return; // Stop the process
+          }
+          assignedCards.add(cardNumber);
+        }
+
+        // --- Generation Phase ---
+        // This part only runs if all validations passed.
+        cardInputs.forEach((input) => {
+          const cardNumber = input.value;
+          const playerNumber = input.dataset.playerNumber;
+          const url = `generated_cards.html#card-${cardNumber}`;
+
+          const qrItemDiv = document.createElement("div");
+          qrItemDiv.className = "qr-code-item";
+
+          const label = document.createElement("div");
+          label.textContent = `Player ${playerNumber} (Card #${cardNumber})`;
+          label.style.fontWeight = "bold";
+
+          const canvas = document.createElement("canvas");
+
+          qrItemDiv.appendChild(canvas);
+          qrItemDiv.appendChild(label);
+          qrCodesContainer.appendChild(qrItemDiv);
+
+          QRCode.toCanvas(canvas, url, { width: 150 }, function (error) {
+            if (error) console.error(error);
+            console.log(`Successfully generated QR code for ${url}`);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
